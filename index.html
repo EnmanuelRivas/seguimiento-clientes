@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8a3b5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seguimiento">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Seguimiento de clientes</title>
+<style>
+:root{--bg:#f7f5f4;--card:#fff;--txt:#231f20;--mut:#6f6668;--line:#e6e0de;--acc:#8a3b5c;--ok:#1f7a4d;--warn:#8a5a00}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt)}
+header{max-width:860px;margin:0 auto;padding:16px 16px 0}
+main{max-width:860px;margin:0 auto;padding:4px 16px calc(96px + env(safe-area-inset-bottom))}
+h1{font-size:21px;margin:0} h2{font-size:17px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.aviso{border-color:var(--acc);background:#fbf3f6}
+.aviso.warn{border-color:var(--warn);background:#fdf7ea}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+@media (min-width:700px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:22px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:4px}
+.campo{margin-bottom:12px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--txt);min-height:44px}
+.check{display:flex;gap:10px;align-items:flex-start;color:var(--txt);font-size:15px}
+.check input{width:22px;min-height:22px;margin-top:2px;flex:none}
+button,a.btn{font:inherit;font-size:15px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--txt);border-radius:10px;padding:10px 14px;min-height:44px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.pri,a.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ancho{width:100%}
+.row{border-top:1px solid var(--line);padding:14px 0}
+.row:first-child{border-top:0;padding-top:4px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.acts .full{grid-column:1/-1}
+@media (min-width:700px){.acts{display:flex;flex-wrap:wrap}}
+.msg{background:var(--bg);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:15px}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--mut);white-space:nowrap}
+.tag.n{background:var(--acc);border-color:var(--acc);color:#fff;margin-left:4px}
+.linea{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav button{border:0;border-radius:10px;font-size:14px;flex-direction:column;padding:6px 2px;color:var(--mut);background:transparent}
+nav button[aria-current="page"]{color:var(--acc);font-weight:700;background:#fbf3f6}
+@media (min-width:700px){
+  nav{position:sticky;top:0;bottom:auto;max-width:860px;margin:12px auto 0;border:1px solid var(--line);border-radius:14px;padding:4px}
+  main{padding-bottom:60px}
+}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--txt);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:6}
+#toast.ver{opacity:1}
+ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titulo">Seguimiento de clientes</h1>
+  <div class="mut">A quién escribir hoy y qué decirle. Los datos se guardan solo en este dispositivo.</div>
+</header>
+
+<nav aria-label="Secciones">
+  <button type="button" data-ir="hoy" aria-current="page">Hoy <span class="tag n" id="nHoy">0</span></button>
+  <button type="button" data-ir="nueva">+ Nueva</button>
+  <button type="button" data-ir="todos">Todos</button>
+  <button type="button" data-ir="ajustes">Ajustes</button>
+</nav>
+
+<main>
+  <!-- HOY -->
+  <section data-tab="hoy">
+    <div class="card aviso" id="bienvenida" hidden>
+      <h2>Para empezar (2 minutos)</h2>
+      <ol>
+        <li>En <b>Ajustes</b>, escribe el nombre de la clínica y revisa los mensajes.</li>
+        <li>Cada vez que alguien pregunte y no agende, regístralo en <b>+ Nueva</b>.</li>
+        <li>Cada día, entra en <b>Hoy</b>: toca "Abrir en WhatsApp", envía el mensaje y marca "Ya lo envié".</li>
+      </ol>
+      <button type="button" class="pri" data-ir="ajustes">Ir a Ajustes</button>
+    </div>
+    <div class="card aviso warn" id="avisoRespaldo" hidden>
+      <b>Guarda una copia.</b> <span class="mut">Si este teléfono o navegador se borra, se pierden los datos.</span>
+      <div class="acts"><button type="button" class="full" data-respaldo>Descargar respaldo</button></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <section class="card">
+      <h2>Para escribir hoy <span class="tag" id="nHoy2">0</span></h2>
+      <div id="hoy"></div>
+    </section>
+    <section class="card">
+      <h2>Respondieron: te toca a ti <span class="tag" id="nResp">0</span></h2>
+      <div class="mut" style="margin-bottom:6px">Contesta tú: el programa no lee las respuestas. Cuando se resuelva, márcalo.</div>
+      <div id="resp"></div>
+    </section>
+  </section>
+
+  <!-- NUEVA -->
+  <section data-tab="nueva" hidden>
+    <section class="card">
+      <h2>Registrar una consulta</h2>
+      <form id="nuevo" novalidate>
+        <div class="campo"><label for="nombre">Nombre</label><input id="nombre" maxlength="60" autocomplete="off" required></div>
+        <div class="campo"><label for="tel">Número de WhatsApp</label><input id="tel" inputmode="tel" autocomplete="off" placeholder="809 555 0100" required>
+          <div class="mut">Puedes pegarlo tal como sale en WhatsApp. Si llegó por Instagram, pídele su WhatsApp.</div></div>
+        <div class="campo"><label for="canal">¿Por dónde preguntó?</label><select id="canal"></select></div>
+        <div class="campo"><label for="servicio">Le interesa</label><select id="servicio"><option>Facial</option><option>Corporal</option><option>Depilación láser</option><option>Paquete</option><option>Otro</option></select></div>
+        <div class="campo"><label for="monto">Precio que se le dio (RD$, opcional)</label><input id="monto" type="number" inputmode="numeric" min="0" step="100"></div>
+        <div class="campo"><label for="fecha">Fecha en que preguntó</label><input id="fecha" type="date" required></div>
+        <div class="campo"><label class="check"><input type="checkbox" id="permiso"> <span>Esta persona nos escribió primero y no pidió que no le escribamos.</span></label></div>
+        <button class="pri ancho" type="submit">Guardar</button>
+      </form>
+      <p class="mut">No anotes diagnósticos, alergias ni datos médicos. No registres a clientes antiguos que no han escrito.</p>
+    </section>
+  </section>
+
+  <!-- TODOS -->
+  <section data-tab="todos" hidden>
+    <section class="card">
+      <h2>Todas las consultas</h2>
+      <input id="buscar" type="search" placeholder="Buscar por nombre o número" aria-label="Buscar">
+      <div class="mut" id="porCanal" style="margin-top:8px"></div>
+      <div id="todos" style="margin-top:6px"></div>
+    </section>
+  </section>
+
+  <!-- AJUSTES -->
+  <section data-tab="ajustes" hidden>
+    <section class="card">
+      <h2>Clínica y mensajes</h2>
+      <div class="campo"><label for="clinica">Nombre de la clínica</label><input id="clinica" maxlength="60"></div>
+      <p class="mut">En los mensajes puedes usar {nombre} y {clinica}. También existe {servicio}, pero es mejor no mencionar el tratamiento: el mensaje puede verlo otra persona en el teléfono del cliente.</p>
+      <div class="campo"><label for="m0">Primer mensaje (al día siguiente)</label><textarea id="m0" rows="5"></textarea></div>
+      <div class="campo"><label for="m1">Segundo mensaje (a los 3 días)</label><textarea id="m1" rows="3"></textarea></div>
+      <div class="campo"><label for="m2">Último mensaje (a los 7 días)</label><textarea id="m2" rows="3"></textarea></div>
+      <button type="button" id="restaurarMsg">Volver a los mensajes originales</button>
+    </section>
+    <section class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="mut" id="infoRespaldo"></p>
+      <div class="acts">
+        <button type="button" class="pri" data-respaldo>Descargar respaldo</button>
+        <label class="btn" for="importar" style="margin:0">Restaurar respaldo</label>
+        <input type="file" id="importar" accept="application/json,.json" hidden>
+      </div>
+    </section>
+    <details class="card">
+      <summary>Cómo se usa</summary>
+      <ol>
+        <li>Registra en <b>+ Nueva</b> a cada persona que pregunta y no agenda, el mismo día.</li>
+        <li>Entra en <b>Hoy</b> una vez al día. Para cada persona: "Abrir en WhatsApp", envía el mensaje y vuelve para marcar "Ya lo envié".</li>
+        <li>Si responde, márcalo con "Respondió" y contéstale tú. Si agenda, "Agendó". Si pide que no le escriban, "No escribir más".</li>
+        <li>El programa escribe 3 veces como máximo (al día siguiente, a los 3 días y a los 7 días) y después se detiene.</li>
+        <li>Usa siempre el mismo teléfono o computadora: los datos no se comparten entre dispositivos. Descarga un respaldo cada semana.</li>
+      </ol>
+    </details>
+    <details class="card">
+      <summary>Datos de ejemplo y borrado</summary>
+      <div class="acts">
+        <button type="button" id="ejemplo">Cargar datos de ejemplo</button>
+        <button type="button" id="borrar">Borrar todo</button>
+      </div>
+    </details>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+const KEY = 'seguimiento.v1';
+const DIAS = [1, 3, 7];
+const ESTADOS = {seguimiento:'En seguimiento', conversando:'Respondió', agendo:'Agendó', no:'No le interesa', baja:'No escribir más', sin:'Sin respuesta'};
+const CANALES = ['WhatsApp', 'Instagram', 'Facebook', 'Llamada', 'En persona', 'Otro'];
+const MENSAJES = [
+  'Hola {nombre}, te escribimos de {clinica}. Gracias por tu consulta. ¿Te ayudamos a buscar un horario que te quede bien? Si prefieres que no te escribamos, responde NO.',
+  'Hola {nombre}, ¿te quedó alguna duda? Con gusto te ayudamos desde {clinica}.',
+  'Hola {nombre}, este es nuestro último mensaje. Cuando quieras agendar, aquí estamos. {clinica}'
+];
+const BASE = {clinica:'', mensajes: MENSAJES.slice(), clientes:[], ultimoRespaldo:''};
+
+const $ = id => document.getElementById(id);
+const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hoy = () => iso(new Date());
+const mas = (fecha, n) => { const [a,m,d] = fecha.split('-').map(Number); return iso(new Date(a, m-1, d+n)); };
+const fmt = f => { const [a,m,d] = f.split('-').map(Number); return new Date(a, m-1, d).toLocaleDateString('es-DO', {weekday:'short', day:'numeric', month:'short'}); };
+const rd = n => 'RD$' + Math.round(n).toLocaleString('es-DO');
+const esFecha = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+let db = cargar();
+let pestana = 'hoy';
+const abiertos = new Set();   // personas cuyo WhatsApp se abrió en esta visita
+
+// Acepta datos de la versión anterior y les añade los campos nuevos.
+function normalizar(o){
+  if (!o || typeof o !== 'object' || !Array.isArray(o.clientes)) return null;
+  o.clientes.forEach(c => { if (c && !CANALES.includes(c.canal)) c.canal = 'WhatsApp'; });
+  if (!esFecha(o.ultimoRespaldo)) o.ultimoRespaldo = '';
+  return valido(o) ? o : null;
+}
+function valido(o){
+  return !!o && typeof o.clinica === 'string' && Array.isArray(o.mensajes) && o.mensajes.length === 3 &&
+    o.mensajes.every(m => typeof m === 'string') && Array.isArray(o.clientes) &&
+    o.clientes.every(c => c && typeof c.id === 'string' && typeof c.nombre === 'string' && typeof c.tel === 'string' &&
+      typeof c.servicio === 'string' && CANALES.includes(c.canal) && typeof c.monto === 'number' && esFecha(c.fecha) &&
+      ESTADOS[c.estado] && Array.isArray(c.envios) && c.envios.every(esFecha));
+}
+function cargar(){
+  try { const g = normalizar(JSON.parse(localStorage.getItem(KEY))); if (g) return g; } catch (e) {}
+  return structuredClone(BASE);
+}
+function guardar(){
+  try { localStorage.setItem(KEY, JSON.stringify(db)); }
+  catch (e) { alert('No se pudo guardar en este dispositivo. Descarga un respaldo.'); }
+  pintar();
+}
+
+// Regla: mensajes a 1, 3 y 7 días de la consulta, con al menos 2 días entre uno y otro.
+function proximo(c){
+  if (c.estado !== 'seguimiento' || c.envios.length >= DIAS.length) return null;
+  const base = mas(c.fecha, DIAS[c.envios.length]);
+  const ultimo = c.envios[c.envios.length - 1];
+  const minimo = ultimo ? mas(ultimo, 2) : base;
+  return base > minimo ? base : minimo;
+}
+function normalizarTel(t){
+  let n = t.replace(/\D/g, '');
+  if (n.length === 10 && /^8[024]9/.test(n)) n = '1' + n;
+  return (n.length >= 10 && n.length <= 15) ? n : null;
+}
+function texto(c){
+  const v = {nombre: c.nombre.split(' ')[0], clinica: db.clinica || 'la clínica', servicio: c.servicio === 'Otro' ? 'nuestros servicios' : c.servicio.toLowerCase()};
+  return db.mensajes[c.envios.length].replace(/\{(nombre|clinica|servicio)\}/g, (_, k) => v[k]);
+}
+const verEstado = c => (c.estado === 'seguimiento' && c.envios.length >= DIAS.length) ? 'sin' : c.estado;
+
+function el(tag, attrs, ...hijos){
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) k === 'onclick' ? e.onclick = v : e.setAttribute(k, v);
+  e.append(...hijos);
+  return e;
+}
+const boton = (txt, fn, cls) => el('button', {type:'button', class: cls || '', onclick: fn}, txt);
+function avisar(t){ const a = $('toast'); a.textContent = t; a.classList.add('ver'); clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove('ver'), 3000); }
+const marcar = (c, s, t) => () => { c.estado = s; guardar(); avisar(t); };
+
+function ir(t){
+  pestana = t;
+  document.querySelectorAll('[data-tab]').forEach(s => s.hidden = s.dataset.tab !== t);
+  document.querySelectorAll('nav [data-ir]').forEach(b => b.dataset.ir === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  window.scrollTo(0, 0);
+  if (t === 'nueva') setTimeout(() => $('nombre').focus(), 50);
+}
+
+function pintar(){
+  const t = hoy();
+  $('titulo').textContent = db.clinica ? 'Seguimiento · ' + db.clinica : 'Seguimiento de clientes';
+  $('bienvenida').hidden = !!db.clinica;
+  $('avisoRespaldo').hidden = !db.clientes.length || (db.ultimoRespaldo && mas(db.ultimoRespaldo, 7) > t);
+  $('infoRespaldo').textContent = db.ultimoRespaldo ? `Último respaldo: ${fmt(db.ultimoRespaldo)}.` : 'Todavía no has descargado ningún respaldo.';
+
+  const escritos = db.clientes.filter(c => c.envios.length);
+  const recuperados = escritos.filter(c => c.estado === 'agendo');
+  const kpi = (n, l) => el('div', {class:'kpi'}, el('b', null, String(n)), el('span', {class:'mut'}, l));
+  $('kpis').replaceChildren(
+    kpi(db.clientes.length, 'consultas registradas'),
+    kpi(escritos.length, 'con seguimiento'),
+    kpi(recuperados.length, 'agendaron tras el seguimiento'),
+    kpi(rd(recuperados.reduce((s, c) => s + c.monto, 0)), 'cotizado recuperado'));
+
+  const pendientes = db.clientes.filter(c => { const p = proximo(c); return p && p <= t; });
+  $('nHoy').textContent = $('nHoy2').textContent = pendientes.length;
+  $('hoy').replaceChildren(...(pendientes.length ? pendientes.map(c => {
+    const msg = texto(c), abierto = abiertos.has(c.id);
+    const wa = el('a', {class: 'btn full' + (abierto ? '' : ' pri'), target:'_blank', rel:'noopener noreferrer', href:`https://wa.me/${c.tel}?text=${encodeURIComponent(msg)}`}, abierto ? 'Abrir otra vez' : 'Abrir en WhatsApp');
+    wa.onclick = () => { abiertos.add(c.id); setTimeout(pintar, 300); };
+    return el('div', {class:'row'},
+      el('div', {class:'linea'}, el('b', null, c.nombre), el('span', {class:'tag'}, `mensaje ${c.envios.length + 1} de 3`)),
+      el('div', {class:'mut'}, `${c.canal} · ${c.servicio} · preguntó el ${fmt(c.fecha)}`),
+      el('div', {class:'msg'}, msg),
+      el('div', {class:'acts'},
+        wa,
+        boton(abierto ? '✓ Ya lo envié' : 'Ya lo envié', () => { c.envios.push(hoy()); abiertos.delete(c.id); guardar(); avisar('Anotado. Te avisaré cuándo toca el siguiente.'); }, abierto ? 'ok full' : 'full'),
+        boton('Respondió', marcar(c, 'conversando', 'Pasó a "Respondieron".')),
+        boton('Agendó', marcar(c, 'agendo', '¡Bien! Marcado como agendado.')),
+        boton('No escribir más', marcar(c, 'baja', 'No se le escribirá más.'), 'full')));
+  }) : [el('div', {class:'mut'}, db.clientes.length ? 'No hay mensajes pendientes hoy.' : 'Aún no hay consultas. Regístralas en "+ Nueva".')]));
+
+  const resp = db.clientes.filter(c => c.estado === 'conversando');
+  $('nResp').textContent = resp.length;
+  $('resp').replaceChildren(...(resp.length ? resp.map(c => el('div', {class:'row'},
+    el('b', null, c.nombre), el('div', {class:'mut'}, `${c.canal} · ${c.servicio}`),
+    el('div', {class:'acts'},
+      el('a', {class:'btn full', target:'_blank', rel:'noopener noreferrer', href:`https://wa.me/${c.tel}`}, 'Abrir chat'),
+      boton('Agendó', marcar(c, 'agendo', '¡Bien! Marcado como agendado.'), 'pri'),
+      boton('No le interesa', marcar(c, 'no', 'Marcado como no interesado.')),
+      boton('No escribir más', marcar(c, 'baja', 'No se le escribirá más.'), 'full'))))
+    : [el('div', {class:'mut'}, 'Nadie esperando respuesta.')]));
+
+  pintarTodos();
+}
+
+function pintarTodos(){
+  const q = $('buscar').value.trim().toLowerCase(), qd = q.replace(/\D/g, '');
+  const lista = db.clientes.slice().reverse().filter(c => !q || c.nombre.toLowerCase().includes(q) || (qd.length >= 3 && c.tel.includes(qd)));
+  const canales = CANALES.map(k => {
+    const de = db.clientes.filter(c => c.canal === k);
+    return de.length ? `${k}: ${de.length} (${de.filter(c => c.estado === 'agendo').length} agendaron)` : '';
+  }).filter(Boolean);
+  $('porCanal').textContent = canales.length ? 'Por canal · ' + canales.join(' · ') : '';
+  $('todos').replaceChildren(...(lista.length ? lista.map(c => {
+    const sel = el('select', {'aria-label': 'Estado de ' + c.nombre});
+    const visible = verEstado(c);
+    for (const [k, v] of Object.entries(ESTADOS)) if (k !== 'sin' || visible === 'sin') sel.append(el('option', {value:k}, v));
+    sel.value = visible;
+    sel.onchange = () => { c.estado = sel.value; guardar(); avisar('Estado actualizado.'); };
+    const p = proximo(c);
+    return el('div', {class:'row'},
+      el('div', {class:'linea'}, el('b', null, c.nombre), el('span', {class:'tag'}, `${c.envios.length} de 3 mensajes`)),
+      el('div', {class:'mut'}, `${c.canal} · ${c.servicio}${c.monto ? ' · ' + rd(c.monto) : ''} · preguntó el ${fmt(c.fecha)}${p ? ' · próximo: ' + fmt(p) : ''}`),
+      el('div', {class:'acts'}, el('div', {class:'full'}, sel),
+        boton('Eliminar', () => { if (confirm(`¿Eliminar a ${c.nombre}?`)) { db.clientes = db.clientes.filter(x => x !== c); guardar(); avisar('Eliminado.'); } }, 'full')));
+  }) : [el('div', {class:'mut'}, q ? 'Nadie coincide con la búsqueda.' : 'Aún no hay consultas.')]));
+}
+
+function ajustes(){
+  $('clinica').value = db.clinica;
+  db.mensajes.forEach((m, i) => $('m' + i).value = m);
+}
+
+// Navegación
+document.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => ir(b.dataset.ir));
+$('buscar').oninput = pintarTodos;
+
+// Ajustes
+$('clinica').onchange = e => { db.clinica = e.target.value.trim(); guardar(); avisar('Guardado.'); };
+[0,1,2].forEach(i => $('m' + i).onchange = e => { db.mensajes[i] = e.target.value.trim() || MENSAJES[i]; ajustes(); guardar(); avisar('Mensaje guardado.'); });
+$('restaurarMsg').onclick = () => { if (confirm('¿Volver a los mensajes originales?')) { db.mensajes = MENSAJES.slice(); ajustes(); guardar(); avisar('Mensajes restaurados.'); } };
+
+// Nueva consulta
+$('canal').append(...CANALES.map(k => el('option', null, k)));
+function limpiarForm(){ $('nuevo').reset(); $('fecha').value = hoy(); $('fecha').max = hoy(); }
+limpiarForm();
+$('nuevo').onsubmit = e => {
+  e.preventDefault();
+  const nombre = $('nombre').value.trim();
+  const tel = normalizarTel($('tel').value);
+  const fecha = $('fecha').value;
+  if (!nombre) return alert('Falta el nombre.');
+  if (!tel) return alert('Revisa el número de WhatsApp. Ejemplo: 809 555 0100.');
+  if (!esFecha(fecha) || fecha > hoy()) return alert('Revisa la fecha en que preguntó.');
+  if (!$('permiso').checked) return alert('Solo se registra a quien escribió primero y no pidió que no le escriban.');
+  const previo = db.clientes.find(c => c.tel === tel);
+  if (previo) return alert(`Ese número ya está registrado (${previo.nombre}, ${ESTADOS[verEstado(previo)]}).`);
+  const c = {id: crypto.randomUUID(), nombre, tel, servicio: $('servicio').value, canal: $('canal').value, monto: Math.max(0, Number($('monto').value) || 0), fecha, estado:'seguimiento', envios:[]};
+  db.clientes.push(c);
+  limpiarForm(); guardar();
+  const p = proximo(c);
+  avisar(p <= hoy() ? `Guardado. Le toca su primer mensaje hoy.` : `Guardado. Primer mensaje: ${fmt(p)}.`);
+  $('nombre').focus();
+};
+
+// Respaldo
+document.querySelectorAll('[data-respaldo]').forEach(b => b.onclick = () => {
+  const a = el('a', {href: URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], {type:'application/json'})), download:`seguimiento-${hoy()}.json`});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  db.ultimoRespaldo = hoy(); guardar(); avisar('Respaldo descargado. Guárdalo fuera de este dispositivo.');
+});
+$('importar').onchange = async e => {
+  const archivo = e.target.files[0]; if (!archivo) return;
+  try {
+    const o = normalizar(JSON.parse(await archivo.text()));
+    if (!o) throw new Error();
+    if (!db.clientes.length || confirm('Esto reemplaza los datos actuales. ¿Continuar?')) { db = o; ajustes(); guardar(); avisar('Respaldo restaurado.'); }
+  } catch (x) { alert('Ese archivo no es un respaldo válido.'); }
+  e.target.value = '';
+};
+
+// Ejemplo y borrado
+$('ejemplo').onclick = () => {
+  if (db.clientes.length) return alert('Primero borra los datos actuales.');
+  const c = (nombre, n, canal, servicio, monto, hace, est, envios) => ({id: crypto.randomUUID(), nombre, tel:'1809555010' + n, servicio, canal, monto, fecha: mas(hoy(), -hace), estado: est, envios: envios.map(d => mas(hoy(), -d))});
+  db.clinica = db.clinica || 'Clínica Demo';
+  db.clientes = [c('Ana Ejemplo', 1, 'Instagram', 'Facial', 3500, 1, 'seguimiento', []), c('Berta Ejemplo', 2, 'WhatsApp', 'Depilación láser', 12000, 4, 'seguimiento', [3]),
+    c('Carla Ejemplo', 3, 'WhatsApp', 'Paquete', 18000, 9, 'agendo', [8, 6]), c('Dina Ejemplo', 4, 'Llamada', 'Corporal', 7000, 0, 'seguimiento', []),
+    c('Eva Ejemplo', 5, 'Instagram', 'Facial', 4000, 3, 'conversando', [2])];
+  ajustes(); guardar(); ir('hoy'); avisar('Datos de ejemplo cargados.');
+};
+$('borrar').onclick = () => { if (confirm('¿Borrar todos los datos de este dispositivo? No se puede deshacer.')) { db = structuredClone(BASE); ajustes(); guardar(); avisar('Datos borrados.'); } };
+
+// Al volver a la app (por ejemplo, desde WhatsApp) o al cambiar el día, se recalcula.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pintar(); });
+
+// Instalable y sin conexión cuando se abre desde una dirección web (no al abrir el archivo directamente).
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+ajustes(); pintar();
+</script>
+</body>
+</html>
